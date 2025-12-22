@@ -450,161 +450,161 @@ class ApplicationAnalyzeMCPTools(BaseInstanaClient):
             logger.error(f"Error in get_grouped_trace_metrics: {e}")
             return {"error": f"Failed to get grouped trace metrics: {e!s}"}
 
-    @register_as_tool(
-        title="Get Grouped Calls Metrics",
-        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False)
-    )
-    @with_header_auth(ApplicationAnalyzeApi)
-    async def get_grouped_calls_metrics(
-        self,
-        fillTimeSeries: Optional[str] = None,
-        payload: Optional[Union[Dict[str, Any], str]]=None,
-        api_client = None,
-        ctx=None
-    ) -> Dict[str, Any]:
-        """
-        Get grouped calls metrics.
-        This endpoint retrieves the metrics for calls.
+    # @register_as_tool(
+    #     title="Get Grouped Calls Metrics",
+    #     annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False)
+    # )
+    # @with_header_auth(ApplicationAnalyzeApi)
+    # async def get_grouped_calls_metrics(
+    #     self,
+    #     fillTimeSeries: Optional[str] = None,
+    #     payload: Optional[Union[Dict[str, Any], str]]=None,
+    #     api_client = None,
+    #     ctx=None
+    # ) -> Dict[str, Any]:
+    #     """
+    #     Get grouped calls metrics.
+    #     This endpoint retrieves the metrics for calls.
 
-        Args:
-            fillTimeSeries (Optional[bool]): Whether to fill missing data points with zeroes.
-            Sample payload: {
-            "group": {
-                "groupbyTag": "service.name",
-                "groupbyTagEntity": "DESTINATION"
-            },
-            "metrics": [
-                {
-                "aggregation": "SUM",
-                "metric": "calls"
-                },
-                {
-                "aggregation": "P75",
-                "metric": "latency",
-                "granularity": 360
-                }
-            ],
-            "includeInternal": false,
-            "includeSynthetic": false,
-            "order": {
-                "by": "calls",
-                "direction": "DESC"
-            },
-            "pagination": {
-                "retrievalSize": 20
-            },
-            "tagFilterExpression": {
-                "type": "EXPRESSION",
-                "logicalOperator": "AND",
-                "elements": [
-                {
-                    "type": "TAG_FILTER",
-                    "name": "call.type",
-                    "operator": "EQUALS",
-                    "entity": "NOT_APPLICABLE",
-                    "value": "DATABASE"
-                },
-                {
-                    "type": "TAG_FILTER",
-                    "name": "service.name",
-                    "operator": "EQUALS",
-                    "entity": "DESTINATION",
-                    "value": "ratings"
-                }
-                ]
-            },
-            "timeFrame": {
-                "to": "1688366990000",
-                "windowSize": "600000"
-            }
-            }
-            ctx: Optional execution context.
+    #     Args:
+    #         fillTimeSeries (Optional[bool]): Whether to fill missing data points with zeroes.
+    #         Sample payload: {
+    #         "group": {
+    #             "groupbyTag": "service.name",
+    #             "groupbyTagEntity": "DESTINATION"
+    #         },
+    #         "metrics": [
+    #             {
+    #             "aggregation": "SUM",
+    #             "metric": "calls"
+    #             },
+    #             {
+    #             "aggregation": "P75",
+    #             "metric": "latency",
+    #             "granularity": 360
+    #             }
+    #         ],
+    #         "includeInternal": false,
+    #         "includeSynthetic": false,
+    #         "order": {
+    #             "by": "calls",
+    #             "direction": "DESC"
+    #         },
+    #         "pagination": {
+    #             "retrievalSize": 20
+    #         },
+    #         "tagFilterExpression": {
+    #             "type": "EXPRESSION",
+    #             "logicalOperator": "AND",
+    #             "elements": [
+    #             {
+    #                 "type": "TAG_FILTER",
+    #                 "name": "call.type",
+    #                 "operator": "EQUALS",
+    #                 "entity": "NOT_APPLICABLE",
+    #                 "value": "DATABASE"
+    #             },
+    #             {
+    #                 "type": "TAG_FILTER",
+    #                 "name": "service.name",
+    #                 "operator": "EQUALS",
+    #                 "entity": "DESTINATION",
+    #                 "value": "ratings"
+    #             }
+    #             ]
+    #         },
+    #         "timeFrame": {
+    #             "to": "1688366990000",
+    #             "windowSize": "600000"
+    #         }
+    #         }
+    #         ctx: Optional execution context.
 
-        Returns:
-            Dict[str, Any]: Grouped trace metrics result.
-        """
-        try:
-            # Parse the payload if it's a string
-            if isinstance(payload, str):
-                logger.debug("Payload is a string, attempting to parse")
-                try:
-                    import json
-                    try:
-                        parsed_payload = json.loads(payload)
-                        logger.debug("Successfully parsed payload as JSON")
-                        request_body = parsed_payload
-                    except json.JSONDecodeError as e:
-                        logger.debug(f"JSON parsing failed: {e}, trying with quotes replaced")
+    #     Returns:
+    #         Dict[str, Any]: Grouped trace metrics result.
+    #     """
+    #     try:
+    #         # Parse the payload if it's a string
+    #         if isinstance(payload, str):
+    #             logger.debug("Payload is a string, attempting to parse")
+    #             try:
+    #                 import json
+    #                 try:
+    #                     parsed_payload = json.loads(payload)
+    #                     logger.debug("Successfully parsed payload as JSON")
+    #                     request_body = parsed_payload
+    #                 except json.JSONDecodeError as e:
+    #                     logger.debug(f"JSON parsing failed: {e}, trying with quotes replaced")
 
-                        # Try replacing single quotes with double quotes
-                        fixed_payload = payload.replace("'", "\"")
-                        try:
-                            parsed_payload = json.loads(fixed_payload)
-                            logger.debug("Successfully parsed fixed JSON")
-                            request_body = parsed_payload
-                        except json.JSONDecodeError:
-                            # Try as Python literal
-                            import ast
-                            try:
-                                parsed_payload = ast.literal_eval(payload)
-                                logger.debug("Successfully parsed payload as Python literal")
-                                request_body = parsed_payload
-                            except (SyntaxError, ValueError) as e2:
-                                logger.debug(f"Failed to parse payload string: {e2}")
-                                return {"error": f"Invalid payload format: {e2}", "payload": payload}
-                except Exception as e:
-                    logger.debug(f"Error parsing payload string: {e}")
-                    return {"error": f"Failed to parse payload: {e}", "payload": payload}
-            else:
-                # If payload is already a dictionary, use it directly
-                logger.debug("Using provided payload dictionary")
-                request_body = payload
+    #                     # Try replacing single quotes with double quotes
+    #                     fixed_payload = payload.replace("'", "\"")
+    #                     try:
+    #                         parsed_payload = json.loads(fixed_payload)
+    #                         logger.debug("Successfully parsed fixed JSON")
+    #                         request_body = parsed_payload
+    #                     except json.JSONDecodeError:
+    #                         # Try as Python literal
+    #                         import ast
+    #                         try:
+    #                             parsed_payload = ast.literal_eval(payload)
+    #                             logger.debug("Successfully parsed payload as Python literal")
+    #                             request_body = parsed_payload
+    #                         except (SyntaxError, ValueError) as e2:
+    #                             logger.debug(f"Failed to parse payload string: {e2}")
+    #                             return {"error": f"Invalid payload format: {e2}", "payload": payload}
+    #             except Exception as e:
+    #                 logger.debug(f"Error parsing payload string: {e}")
+    #                 return {"error": f"Failed to parse payload: {e}", "payload": payload}
+    #         else:
+    #             # If payload is already a dictionary, use it directly
+    #             logger.debug("Using provided payload dictionary")
+    #             request_body = payload
 
-            # Import the GetCallGroups class
-            try:
-                from instana_client.models.get_call_groups import (
-                    GetCallGroups,
-                )
-                from instana_client.models.group import Group
-                logger.debug("Successfully imported GetCallGroups")
-            except ImportError as e:
-                logger.debug(f"Error importing GetCallGroups: {e}")
-                return {"error": f"Failed to import GetCallGroups: {e!s}"}
+    #         # Import the GetCallGroups class
+    #         try:
+    #             from instana_client.models.get_call_groups import (
+    #                 GetCallGroups,
+    #             )
+    #             from instana_client.models.group import Group
+    #             logger.debug("Successfully imported GetCallGroups")
+    #         except ImportError as e:
+    #             logger.debug(f"Error importing GetCallGroups: {e}")
+    #             return {"error": f"Failed to import GetCallGroups: {e!s}"}
 
-            # Create an GetCallGroups object from the request body
-            try:
-                query_params = {}
-                if request_body and "group" in request_body:
-                    query_params["group"] = request_body["group"]
-                if request_body and "metrics" in request_body:
-                    query_params["metrics"] = request_body["metrics"]
-                logger.debug(f"Creating GetCallGroups with params: {query_params}")
-                config_object = GetCallGroups(**query_params)
-                logger.debug("Successfully created endpoint config object")
-            except Exception as e:
-                logger.error(f"Error creating GetCallGroups: {e}")
-                return {"error": f"Failed to create config object: {e!s}"}
+    #         # Create an GetCallGroups object from the request body
+    #         try:
+    #             query_params = {}
+    #             if request_body and "group" in request_body:
+    #                 query_params["group"] = request_body["group"]
+    #             if request_body and "metrics" in request_body:
+    #                 query_params["metrics"] = request_body["metrics"]
+    #             logger.debug(f"Creating GetCallGroups with params: {query_params}")
+    #             config_object = GetCallGroups(**query_params)
+    #             logger.debug("Successfully created endpoint config object")
+    #         except Exception as e:
+    #             logger.error(f"Error creating GetCallGroups: {e}")
+    #             return {"error": f"Failed to create config object: {e!s}"}
 
-            # Call the get_call_groups method from the SDK
-            logger.debug("Calling get_call_groups with config object")
-            result = api_client.get_call_group(
-                get_call_groups=config_object
-            )
-            # Convert the result to a dictionary
-            if hasattr(result, 'to_dict'):
-                result_dict = result.to_dict()
-            else:
-                # If it's already a dict or another format, use it as is
-                result_dict = result or {
-                    "success": True,
-                    "message": "Get Grouped call"
-                }
+    #         # Call the get_call_groups method from the SDK
+    #         logger.debug("Calling get_call_groups with config object")
+    #         result = api_client.get_call_group(
+    #             get_call_groups=config_object
+    #         )
+    #         # Convert the result to a dictionary
+    #         if hasattr(result, 'to_dict'):
+    #             result_dict = result.to_dict()
+    #         else:
+    #             # If it's already a dict or another format, use it as is
+    #             result_dict = result or {
+    #                 "success": True,
+    #                 "message": "Get Grouped call"
+    #             }
 
-            logger.debug(f"Result from get_call_group: {result_dict}")
-            return result_dict
-        except Exception as e:
-            logger.error(f"Error in get_call_group: {e}")
-            return {"error": f"Failed to get grouped call: {e!s}"}
+    #         logger.debug(f"Result from get_call_group: {result_dict}")
+    #         return result_dict
+    #     except Exception as e:
+    #         logger.error(f"Error in get_call_group: {e}")
+    #         return {"error": f"Failed to get grouped call: {e!s}"}
 
 
     @register_as_tool(
