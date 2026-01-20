@@ -7,7 +7,7 @@ on the query context and tool description.
 """
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from mcp.types import ToolAnnotations
 
@@ -28,13 +28,183 @@ class SmartRouterMCPTool(BaseInstanaClient):
         
         # Initialize the actual tool clients
         from src.application.application_call_group import ApplicationCallGroupMCPTools
+        from src.application.application_global_alert_config import ApplicationGlobalAlertMCPTools
         from src.infrastructure.infrastructure_metrics import InfrastructureMetricsMCPTools
         
         self.app_call_group_client = ApplicationCallGroupMCPTools(read_token, base_url)
+        self.app_alert_config_client = ApplicationGlobalAlertMCPTools(read_token, base_url)
         self.infra_metrics_client = InfrastructureMetricsMCPTools(read_token, base_url)
         
         logger.info("Smart Router initialized with Application and Infrastructure tools")
 
+    @register_as_tool(
+        title="Manage Instana Resources (Smart Router)",
+        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False)
+    )
+    async def manage_instana_resources(
+        self,
+        resource_type: str,
+        operation: str,
+        params: Optional[Dict[str, Any]] = None,
+        ctx=None
+    ) -> Dict[str, Any]:
+        """
+        ⚠️ UNIFIED INSTANA RESOURCE MANAGER ⚠️
+        
+        This is the ONLY tool you should use for managing Instana resources (metrics, alerts, configs).
+        
+        🤖 YOU (the LLM agent) decide which resource type and operation based on the user's query:
+        
+        Resource Types:
+        - "metrics": For querying application or infrastructure metrics
+        - "alert_config": For managing Global Application Alert Configurations
+        
+        For METRICS (resource_type="metrics"):
+            - operation: "application" or "infrastructure"
+            - params: {query, time_frame, metrics, tag_filter_expression, group, order, pagination, include_internal, include_synthetic}
+        
+        For ALERT_CONFIG (resource_type="alert_config"):
+            - operation: find_active, find_versions, find, create, update, delete, enable, disable, restore
+            - params: {application_id, id, alert_ids, valid_on, created, payload}
+        
+        Args:
+            resource_type: (REQUIRED) "metrics" or "alert_config"
+            operation: (REQUIRED) Specific operation for the resource type
+            params: (OPTIONAL) Dictionary containing operation-specific parameters
+            ctx: MCP context (internal use)
+        
+        Returns:
+            Dictionary with results from the appropriate tool
+        
+        Examples:
+            # Query metrics
+            resource_type="metrics", operation="application", params={"query": "show me error rates"}
+            
+            # Find active alert configs
+            resource_type="alert_config", operation="find_active", params={"application_id": "app123"}
+            
+            # Create alert config
+            resource_type="alert_config", operation="create", params={"payload": {...}}
+            
+            # Enable alert config
+            resource_type="alert_config", operation="enable", params={"id": "config123"}
+        """
+        try:
+            logger.info(f"Smart Router received: resource_type={resource_type}, operation={operation}")
+            
+            # Initialize params if not provided
+            if params is None:
+                params = {}
+            
+            # Validate resource_type
+            if resource_type not in ["metrics", "alert_config"]:
+                return {
+                    "error": f"Invalid resource_type '{resource_type}'. Must be 'metrics' or 'alert_config'",
+                    "suggestion": "Choose 'metrics' for querying data or 'alert_config' for managing alert configurations"
+                }
+            
+            # Route to the appropriate resource handler
+            if resource_type == "metrics":
+                return await self._handle_metrics(operation, params, ctx)
+            elif resource_type == "alert_config":
+                return await self._handle_alert_config(operation, params, ctx)
+            else:
+                return {
+                    "error": f"Unsupported resource_type: {resource_type}",
+                    "supported_types": ["metrics", "alert_config"]
+                }
+            
+        except Exception as e:
+            logger.error(f"Error in smart router: {e}", exc_info=True)
+            return {
+                "error": f"Smart router error: {str(e)}",
+                "resource_type": resource_type,
+                "operation": operation
+            }
+
+    async def _handle_metrics(
+        self,
+        operation: str,
+        params: Dict[str, Any],
+        ctx
+    ) -> Dict[str, Any]:
+        """Handle metrics queries (application or infrastructure)."""
+        if operation not in ["application", "infrastructure"]:
+            return {
+                "error": f"Invalid operation '{operation}' for metrics",
+                "valid_operations": ["application", "infrastructure"]
+            }
+        
+        # Extract parameters
+        query = params.get("query", "")
+        time_frame = params.get("time_frame")
+        metrics = params.get("metrics")
+        tag_filter_expression = params.get("tag_filter_expression")
+        group = params.get("group")
+        order = params.get("order")
+        pagination = params.get("pagination")
+        include_internal = params.get("include_internal")
+        include_synthetic = params.get("include_synthetic")
+        
+        # Use the existing metrics routing logic
+        result = await self._execute_technology(
+            operation, query, time_frame, metrics,
+            tag_filter_expression, group, order, pagination,
+            include_internal, include_synthetic, ctx
+        )
+        
+        return {
+            "resource_type": "metrics",
+            "technology": operation,
+            "query": query,
+            "results": result
+        }
+
+    async def _handle_alert_config(
+        self,
+        operation: str,
+        params: Dict[str, Any],
+        ctx
+    ) -> Dict[str, Any]:
+        """Handle Global Application Alert Config operations."""
+        valid_operations = [
+            "find_active", "find_versions", "find", "create", "update",
+            "delete", "enable", "disable", "restore"
+        ]
+        
+        if operation not in valid_operations:
+            return {
+                "error": f"Invalid operation '{operation}' for alert_config",
+                "valid_operations": valid_operations
+            }
+        
+        # Extract parameters
+        application_id = params.get("application_id")
+        id = params.get("id")
+        alert_ids = params.get("alert_ids")
+        valid_on = params.get("valid_on")
+        created = params.get("created")
+        payload = params.get("payload")
+        
+        # Route to the alert config client
+        result = await self.app_alert_config_client.execute_alert_config_operation(
+            operation=operation,
+            application_id=application_id,
+            id=id,
+            alert_ids=alert_ids,
+            valid_on=valid_on,
+            created=created,
+            payload=payload,
+            ctx=ctx
+        )
+        
+        return {
+            "resource_type": "alert_config",
+            "operation": operation,
+            "results": result
+        }
+
+    # Keep the old method for backward compatibility
     @register_as_tool(
         title="Query Instana Metrics (Smart Router)",
         annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False)
