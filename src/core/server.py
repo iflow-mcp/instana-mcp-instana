@@ -102,6 +102,9 @@ def get_instana_credentials():
 
 def validate_credentials(token: str, base_url: str) -> bool:
     """Validate that Instana credentials are provided for stdio mode."""
+    # Allow test mode with environment variable
+    if os.getenv("MCP_TEST_MODE") == "true":
+        return True
     # For stdio mode, validate INSTANA_API_TOKEN and INSTANA_BASE_URL
     return not (not token or not base_url)
 

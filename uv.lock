@@ -1,5 +1,5 @@
 version = 1
-revision = 2
+revision = 3
 requires-python = ">=3.10"
 resolution-markers = [
     "python_full_version >= '3.13'",
@@ -1075,6 +1075,52 @@ wheels = [
 ]
 
 [[package]]
+name = "iflow-mcp-instana-mcp-instana"
+version = "0.6.2"
+source = { editable = "." }
+dependencies = [
+    { name = "fastmcp" },
+    { name = "instana-client" },
+    { name = "lazy-imports" },
+    { name = "mcp" },
+    { name = "pydantic" },
+    { name = "python-dotenv" },
+    { name = "requests" },
+    { name = "traceloop-sdk" },
+]
+
+[package.optional-dependencies]
+dev = [
+    { name = "coverage" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "pytest-cov" },
+    { name = "pytest-mock" },
+    { name = "ruff" },
+    { name = "uv" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "coverage", marker = "extra == 'dev'", specifier = ">=7.10.1" },
+    { name = "fastmcp", specifier = "==2.13.0" },
+    { name = "instana-client", specifier = "==1.0.2" },
+    { name = "lazy-imports" },
+    { name = "mcp" },
+    { name = "pydantic", specifier = "==2.11.7" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.4.1" },
+    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=1.1.0" },
+    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=6.2.1" },
+    { name = "pytest-mock", marker = "extra == 'dev'", specifier = ">=3.14.1" },
+    { name = "python-dotenv", specifier = "==1.1.0" },
+    { name = "requests", specifier = "==2.32.4" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = "==0.5.0" },
+    { name = "traceloop-sdk", specifier = ">=0.47.5" },
+    { name = "uv", marker = "extra == 'dev'", specifier = "==0.8.6" },
+]
+provides-extras = ["dev"]
+
+[[package]]
 name = "importlib-metadata"
 version = "8.7.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1517,52 +1563,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/a3/a2/c5ec0ab38b35ade2a
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a9/bb/711099f9c6bb52770f56e56401cdfb10da5b67029f701e0df29362df4c8e/mcp-1.22.0-py3-none-any.whl", hash = "sha256:bed758e24df1ed6846989c909ba4e3df339a27b4f30f1b8b627862a4bade4e98", size = 175489, upload-time = "2025-11-20T20:11:26.542Z" },
 ]
-
-[[package]]
-name = "mcp-instana"
-version = "0.6.2"
-source = { editable = "." }
-dependencies = [
-    { name = "fastmcp" },
-    { name = "instana-client" },
-    { name = "lazy-imports" },
-    { name = "mcp" },
-    { name = "pydantic" },
-    { name = "python-dotenv" },
-    { name = "requests" },
-    { name = "traceloop-sdk" },
-]
-
-[package.optional-dependencies]
-dev = [
-    { name = "coverage" },
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "pytest-cov" },
-    { name = "pytest-mock" },
-    { name = "ruff" },
-    { name = "uv" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "coverage", marker = "extra == 'dev'", specifier = ">=7.10.1" },
-    { name = "fastmcp", specifier = "==2.13.0" },
-    { name = "instana-client", specifier = "==1.0.2" },
-    { name = "lazy-imports" },
-    { name = "mcp" },
-    { name = "pydantic", specifier = "==2.11.7" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.4.1" },
-    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=1.1.0" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=6.2.1" },
-    { name = "pytest-mock", marker = "extra == 'dev'", specifier = ">=3.14.1" },
-    { name = "python-dotenv", specifier = "==1.1.0" },
-    { name = "requests", specifier = "==2.32.4" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = "==0.5.0" },
-    { name = "traceloop-sdk", specifier = ">=0.47.5" },
-    { name = "uv", marker = "extra == 'dev'", specifier = "==0.8.6" },
-]
-provides-extras = ["dev"]
 
 [[package]]
 name = "mdurl"

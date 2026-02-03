@@ -56,7 +56,12 @@ class InfrastructureAnalyzeOption2(BaseInstanaClient):
         # Initialize Option 2 components
         if schema_dir is None:
             # Default to schema directory relative to this file
-            schema_dir = Path(__file__).parent.parent.parent / "schema"
+            # Try to find schema directory in current working directory first
+            cwd_schema = Path.cwd() / "schema"
+            if cwd_schema.exists():
+                schema_dir = cwd_schema
+            else:
+                schema_dir = Path(__file__).parent.parent.parent / "schema"
 
         self.registry = EntityCapabilityRegistry(schema_dir)
         self.elicitation_handler = ElicitationHandler()
